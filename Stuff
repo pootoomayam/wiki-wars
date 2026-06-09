@@ -1,0 +1,359 @@
+import { useState, useEffect, useRef, useCallback } from "react";
+import { Clock, MousePointerClick, Target, Trophy, RotateCw, ArrowLeft, Play, Lightbulb, Users, Copy, LogIn, Crown } from "lucide-react";
+import { supabase, LIVE } from "./supabase.js";
+
+const WIKI = {
+  "Coffee": "Coffee is a beverage brewed from roasted [[Coffee bean|coffee beans]], the seeds of berries from certain [[Plant|plants]]. Bitter and dark, it owes its kick to [[Caffeine]]. It first took hold in [[Arabia]], and [[Trade]] carried it worldwide. [[Brazil]] is now the largest producer, rivaling [[Tea]] in popularity.",
+  "Coffee bean": "A coffee bean is the seed of the [[Coffee]] plant and the source of the [[Caffeine|caffeinated]] drink. Beans grow inside red berries, then are dried, roasted, and ground. Most are grown in [[Brazil]] and parts of [[Africa]].",
+  "Caffeine": "Caffeine is a [[Stimulant]] of the [[Nervous system]] and the most consumed psychoactive substance on [[Earth]]. It occurs in [[Coffee]], [[Tea]], and the cacao in [[Chocolate]]. It works on the [[Brain]] to reduce tiredness.",
+  "Stimulant": "A stimulant raises activity in the [[Nervous system]], boosting alertness. [[Caffeine]] is the most common, found in [[Coffee]] and [[Tea]]. Stimulants act on the [[Brain]]. Their use spans many a [[Civilization]].",
+  "Nervous system": "The nervous system carries signals around an [[Animal]]'s body. In humans it centers on the [[Brain]]. It uses electrical impulses, a form of [[Electricity]], to coordinate the body. [[Caffeine]] alters how it works.",
+  "Brain": "The brain is the core of the [[Nervous system]] in most [[Animal|animals]]. It governs thought and memory using pulses of [[Electricity]]. Human intelligence and [[Civilization]] trace back to it. [[Caffeine]] changes its chemistry.",
+  "Tea": "Tea is a drink made by steeping leaves in hot [[Water]]. It began in [[China]] and spread by [[Trade]]. Like [[Coffee]] it holds [[Caffeine]]. The [[United Kingdom]] built a strong tea culture during its [[Empire]].",
+  "Water": "Water is essential to all [[Life]]. It covers most of [[Earth]] as the [[Ocean]] and cycles through rain, powered by the [[Sun]]. Both [[Tea]] and [[Coffee]] are made by steeping in hot water.",
+  "Life": "Life distinguishes living [[Organism|organisms]] from inert matter. It needs [[Water]] and [[Energy]] from the [[Sun]]. From a cell to an [[Animal]], all life shares a chemistry studied by [[Biology]].",
+  "Organism": "An organism is an individual living thing. Each needs [[Energy]] and [[Water]] to sustain [[Life]]. [[Animal|Animals]] and [[Plant|plants]] are familiar kinds, studied by [[Biology]].",
+  "Biology": "Biology is the science of [[Life]] and [[Organism|organisms]]. It studies how an [[Animal]] or [[Plant]] grows and evolves. It meets [[Chemistry]] in the molecules of life and underlies [[Medicine]].",
+  "Animal": "Animals are [[Organism|organisms]] that consume other [[Life]] for [[Energy]]. They have a [[Nervous system]] and often a [[Brain]]. They range from the [[Honey bee]] to whales of the [[Ocean]]. The [[Octopus]] is among the cleverest.",
+  "Octopus": "The octopus is a soft-bodied [[Animal]] of the [[Ocean]], known for its intelligence. Its large [[Brain]] solves puzzles. Octopuses live from the [[Coral reef]] to the deep sea.",
+  "Ocean": "The ocean is the salt [[Water]] covering most of [[Earth]]. It teems with [[Life]] from plankton to the [[Octopus]]. The [[Sun]] drives its currents, and humans use it for [[Trade]].",
+  "Coral reef": "A coral reef is built by tiny [[Animal|animals]] in warm [[Ocean]] water. Reefs host immense [[Life]], including the [[Octopus]]. They are the rainforests of the sea.",
+  "Sun": "The Sun is the [[Star]] at the center of the [[Solar System]]. Its [[Energy]] sustains [[Life]] on [[Earth]] and powers the [[Water]] cycle. Plants use it in [[Photosynthesis]]. It is one star among many in the [[Universe]].",
+  "Star": "A star is a luminous ball of plasma like the [[Sun]]. Stars make [[Energy]] by fusion. The most massive collapse into a [[Black hole]]. The [[Universe]] holds billions of them.",
+  "Solar System": "The Solar System is the [[Sun]] and all bound to it, including [[Earth]]. Beyond lie other [[Star|stars]] in the [[Universe]]. It is studied by [[Astronomy]].",
+  "Universe": "The universe is all space, time, matter, and [[Energy]]. It holds galaxies of [[Star|stars]] like the [[Sun]]. Its strangest object is the [[Black hole]]. [[Physics]] and [[Astronomy]] explain it.",
+  "Black hole": "A black hole is a region where gravity traps even light. It forms when a massive [[Star]] collapses. Supermassive ones anchor galaxies across the [[Universe]]. Their physics comes from [[Albert Einstein]].",
+  "Astronomy": "Astronomy studies objects beyond [[Earth]], from the [[Sun]] to distant [[Star|stars]]. Every [[Civilization]] practiced it. The [[Telescope]] transformed it. It leans on [[Physics]] and [[Mathematics]].",
+  "Telescope": "A telescope gathers light to reveal distant objects, central to [[Astronomy]]. It let people study the [[Sun]] and [[Star|stars]], and detect the [[Black hole]]. It is a feat of [[Engineering]].",
+  "Physics": "Physics is the science of matter and [[Energy]]. It spans particles to the [[Universe]]. [[Albert Einstein]] reshaped it. It rests on [[Mathematics]] and underlies [[Engineering]].",
+  "Albert Einstein": "Albert Einstein was a [[Physics|physicist]] who transformed our view of space and time. Born in [[Germany]], he later worked in the [[United States]]. His work explains the [[Black hole]]. He is famous throughout [[History]].",
+  "Mathematics": "Mathematics studies number, shape, and pattern. It is the language of [[Physics]] and the base of [[Engineering]]. [[China]], [[Greece]], and [[Arabia]] all advanced it. It reaches even [[Music]].",
+  "Energy": "Energy is the capacity to do work, as heat, motion, or light. The [[Sun]] is the source of most energy for [[Life]] on [[Earth]]. Humans use it as [[Electricity]] to power [[Civilization]].",
+  "Electricity": "Electricity powers modern [[Civilization]]. It appears as lightning and within every [[Brain]] and [[Nervous system]]. Generating it is a feat of [[Engineering]]. It is a useful form of [[Energy]].",
+  "Engineering": "Engineering applies [[Mathematics]] and [[Physics]] to build things. Engineers made the aqueducts of the [[Roman Empire]] and systems delivering [[Electricity]]. The [[Great Wall of China]] and [[Telescope]] are examples.",
+  "Earth": "Earth is the third planet from the [[Sun]] and the only home of [[Life]]. The [[Ocean]] covers most of it. It sits in the [[Solar System]] within the [[Universe]]. It is studied by [[Geography]] and [[Biology]].",
+  "Geography": "Geography studies [[Earth]]'s features and peoples. It maps the [[Ocean]] and the spread of [[Civilization]]. It guided routes of [[Trade]] and connects to [[History]].",
+  "Trade": "Trade is the exchange of goods through [[History]]. Old routes carried [[Silk]] and [[Tea]] between [[China]] and [[Europe]]. It enriched many an [[Empire]] and relies on [[Engineering]].",
+  "Silk": "Silk is a fiber spun by an [[Animal]], the silkworm, first made in [[China]]. It named the routes of [[Trade]] linking [[Asia]] and [[Europe]]. The [[Roman Empire]] prized it.",
+  "China": "China is a country in [[Asia]] and an ancient [[Civilization]]. It gave the world [[Silk]] and [[Tea]]. The [[Great Wall of China]] guarded its frontier. It anchored eastern [[Trade]].",
+  "Great Wall of China": "The Great Wall of China is a line of fortifications across northern [[China]]. It protected [[Trade]] from raiders. Built of stone and earth, it is a marvel of [[Engineering]] and a landmark of [[History]].",
+  "Asia": "Asia is the largest continent, home to [[China]] and [[Arabia]]. It produced [[Silk]] and [[Tea]] sent west by [[Trade]]. It borders [[Europe]] and birthed early [[Civilization]].",
+  "Europe": "Europe gave rise to [[Greece]], the [[Roman Empire]], and modern science. It traded for [[Silk]] from [[Asia]]. Nations like the [[United Kingdom]] and [[Germany]] grew powerful here.",
+  "Greece": "Greece is the cradle of Western [[Civilization]] in [[Europe]]. Its thinkers founded [[Mathematics]] and [[Philosophy]] and held the first [[Olympic Games]]. It shaped the [[Roman Empire]].",
+  "Roman Empire": "The Roman Empire ruled [[Europe]] and beyond for centuries. Famed for [[Engineering]], it built roads and aqueducts. It absorbed [[Greece]] and traded for [[Silk]] from [[China]]. Its fall marks [[History]].",
+  "Philosophy": "Philosophy asks fundamental questions of existence and knowledge. It began in [[Greece]] alongside [[Mathematics]]. It shaped religion, science, and [[Civilization]] through [[History]].",
+  "History": "History is the study of the human past. It traces [[Civilization|civilizations]] like the [[Roman Empire]]. It examines [[Trade]], war, and ideas across [[Geography]].",
+  "Civilization": "A civilization is a complex society with cities and writing. Early ones arose in [[China]], [[Arabia]], and near [[Greece]]. They advanced [[Mathematics]] and [[Trade]], forming [[History]].",
+  "Empire": "An empire rules many peoples, often by conquest. The [[Roman Empire]] and realms of [[China]] are examples. Empires grew rich on [[Trade]] in goods like [[Silk]], filling [[History]].",
+  "United Kingdom": "The United Kingdom once held the largest [[Empire]] in [[History]]. It has a strong [[Tea]] culture from [[Trade]] with [[China]]. It led [[Engineering]] in the Industrial Revolution, and its [[Music]] shaped the world.",
+  "Germany": "Germany is a country in [[Europe]] strong in science, [[Philosophy]], and [[Music]]. It was the birthplace of [[Albert Einstein]]. Its engineers advanced [[Engineering]].",
+  "United States": "The United States is where [[Albert Einstein]] settled after [[Germany]]. It leads in science and [[Music]] like [[Jazz]]. Its influence spans global [[Trade]].",
+  "Music": "Music arranges sound in time, found in every [[Civilization]]. It ranges from classical to [[Jazz]] from the [[United States]]. It connects to [[Mathematics]] through rhythm.",
+  "Jazz": "Jazz is a [[Music|musical]] style born in the [[United States]]. Marked by improvisation, it spread by [[Trade]] and travel, shaping later [[History]].",
+  "Olympic Games": "The Olympic Games began in ancient [[Greece]] and were revived in modern times. They gather nations and celebrate achievement like [[Music]] does, a milestone of [[History]].",
+  "Plant": "A plant makes food from sunlight by [[Photosynthesis]]. Plants feed [[Animal|animals]] and release oxygen. [[Coffee]] and [[Tea]] come from plants needing the [[Sun]] and [[Water]].",
+  "Photosynthesis": "Photosynthesis lets a [[Plant]] turn sunlight, [[Water]], and carbon dioxide into food. It captures [[Energy]] from the [[Sun]], sustaining [[Life]]. It links [[Biology]] and [[Chemistry]].",
+  "Chemistry": "Chemistry studies matter and its changes. It explains the molecules of [[Life]] in [[Biology]] and reactions releasing [[Energy]]. It meets [[Physics]] and aids [[Medicine]].",
+  "Medicine": "Medicine heals the body using [[Biology]] and [[Chemistry]]. It studies the [[Brain]] and [[Nervous system]]. Its discoveries transformed [[Life]] and shaped [[History]].",
+  "Chocolate": "Chocolate is made from cacao with a little [[Caffeine]]. It comes from a [[Plant]] of the Americas, carried by [[Trade]] to [[Europe]]. Like [[Coffee]] it stirs the [[Brain]].",
+  "Honey bee": "The honey bee is a flying [[Animal]] that pollinates [[Plant|plants]] and makes honey. Bees are vital to [[Life]] and food. They live in organized colonies.",
+  "Brazil": "Brazil is the biggest grower of [[Coffee bean|coffee beans]]. It holds a rainforest full of [[Life]] and leans on [[Trade]]. Its [[Music]] is loved worldwide.",
+  "Africa": "Africa is where humanity arose, central to [[Civilization]]. It supplied goods to [[Trade]] with [[Europe]] and [[Asia]]. The [[Roman Empire]] reached its north coast.",
+  "Arabia": "Arabia is a peninsula in [[Asia]] where [[Coffee]] was first brewed. Its scholars advanced [[Mathematics]] and [[Astronomy]]. It sat on routes of [[Trade]] and nurtured [[Civilization]].",
+};
+
+const TITLES = Object.keys(WIKI);
+const LINK_RE = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
+
+function linksOf(title) {
+  const out = new Set(); let m; const re = new RegExp(LINK_RE);
+  while ((m = re.exec(WIKI[title])) !== null) if (WIKI[m[1]]) out.add(m[1]);
+  return [...out];
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shortestPath(start, target) {
+  const queue = [[start]]; const seen = new Set([start]);
+  while (queue.length) {
+    const p = queue.shift(); const node = p[p.length - 1];
+    if (node === target) return p;
+    for (const next of linksOf(node)) if (!seen.has(next)) { seen.add(next); queue.push([...p, next]); }
+  }
+  return null;
+}
+function pickPair(seed) {
+  const rng = mulberry32(seed);
+  for (let a = 0; a < 400; a++) {
+    const i = Math.floor(rng() * TITLES.length);
+    let j = Math.floor(rng() * TITLES.length);
+    while (j === i) j = Math.floor(rng() * TITLES.length);
+    const sp = shortestPath(TITLES[i], TITLES[j]);
+    if (sp && sp.length >= 4 && sp.length <= 6) return { start: TITLES[i], target: TITLES[j], par: sp.length - 1 };
+  }
+  const sp = shortestPath("Coffee", "Black hole");
+  return { start: "Coffee", target: "Black hole", par: sp.length - 1 };
+}
+function fmtTime(ms) { const s = Math.floor(ms / 1000), m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, "0")}`; }
+function renderArticle(title, onLink) {
+  const text = WIKI[title]; const parts = []; let last = 0, m, key = 0; const re = new RegExp(LINK_RE);
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) parts.push(text.slice(last, m.index));
+    const target = m[1], shown = m[2] || m[1];
+    if (WIKI[target]) parts.push(<span key={key++} className="ww-link" onClick={() => onLink(target)}>{shown}</span>);
+    else parts.push(shown);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
+}
+function roomCode() {
+  const c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  return Array.from({ length: 5 }, () => c[Math.floor(Math.random() * c.length)]).join("");
+}
+function seedFromCode(code) {
+  let h = 0; for (let i = 0; i < code.length; i++) h = (h * 31 + code.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
+export default function App() {
+  const [view, setView] = useState("home");
+  const [name, setName] = useState("");
+  const [code, setCode] = useState("");
+  const [isHost, setIsHost] = useState(false);
+  const [players, setPlayers] = useState([]);
+  const [challenge, setChallenge] = useState(null);
+  const [currentTitle, setCurrentTitle] = useState(null);
+  const [path, setPath] = useState([]);
+  const [clicks, setClicks] = useState(0);
+  const [hint, setHint] = useState(null);
+  const [startTime, setStartTime] = useState(null);
+  const [now, setNow] = useState(0);
+  const [myResult, setMyResult] = useState(null);
+
+  const scrollRef = useRef(null);
+  const channelRef = useRef(null);
+  const meId = useRef(Math.random().toString(36).slice(2));
+
+  // Read ?room=CODE from an invite link and prefill it
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const r = params.get("room");
+    if (r) setCode(r.toUpperCase());
+  }, []);
+
+  useEffect(() => {
+    if (view !== "play" || !startTime) return;
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [view, startTime]);
+
+  const beginRace = useCallback((ch) => {
+    setChallenge(ch); setView("play"); setPath([ch.start]); setCurrentTitle(ch.start);
+    setClicks(0); setHint(null); setMyResult(null);
+    const t = Date.now(); setStartTime(t); setNow(t);
+  }, []);
+
+  const joinChannel = useCallback((rc) => {
+    if (!LIVE) return;
+    const ch = supabase.channel(`room:${rc}`, { config: { presence: { key: meId.current } } });
+    ch.on("presence", { event: "sync" }, () => {
+      const state = ch.presenceState();
+      setPlayers(Object.values(state).flat().map((p) => ({ id: p.key, name: p.name, clicks: p.clicks, time: p.time, done: p.done })));
+    });
+    ch.on("broadcast", { event: "start" }, ({ payload }) => beginRace(payload.challenge));
+    ch.subscribe(async (status) => {
+      if (status === "SUBSCRIBED") await ch.track({ key: meId.current, name: name || "Player", clicks: 0, time: 0, done: false });
+    });
+    channelRef.current = ch;
+  }, [name, beginRace]);
+
+  const track = useCallback((patch) => {
+    if (LIVE && channelRef.current) channelRef.current.track({ key: meId.current, name: name || "Player", clicks, time: 0, done: false, ...patch });
+  }, [name, clicks]);
+
+  const hostRoom = useCallback(() => {
+    const c = roomCode(); setCode(c); setIsHost(true); setView("lobby");
+    if (LIVE) joinChannel(c);
+    else setPlayers([{ id: meId.current, name: name || "You", clicks: 0, time: 0, done: false }]);
+  }, [name, joinChannel]);
+
+  const joinRoom = useCallback(() => {
+    if (!code.trim()) return;
+    setIsHost(false); setView("lobby");
+    if (LIVE) joinChannel(code.trim().toUpperCase());
+    else setPlayers([{ id: meId.current, name: name || "You", clicks: 0, time: 0, done: false }]);
+  }, [code, name, joinChannel]);
+
+  const startRace = useCallback(() => {
+    const ch = pickPair(seedFromCode(code) + Date.now() % 1000);
+    if (LIVE && channelRef.current) channelRef.current.send({ type: "broadcast", event: "start", payload: { challenge: ch } });
+    beginRace(ch);
+  }, [code, beginRace]);
+
+  const visit = useCallback((title) => {
+    const nc = clicks + 1;
+    setClicks(nc); setCurrentTitle(title); setPath((p) => [...p, title]); setHint(null);
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    if (LIVE) track({ clicks: nc });
+    if (title === challenge.target) {
+      const res = { time: Date.now() - startTime, clicks: nc };
+      setMyResult(res);
+      if (LIVE && channelRef.current) channelRef.current.track({ key: meId.current, name: name || "Player", clicks: nc, time: res.time, done: true });
+      else setPlayers((ps) => ps.map((p) => p.id === meId.current ? { ...p, clicks: nc, time: res.time, done: true } : p));
+      setView("results");
+    }
+  }, [clicks, challenge, startTime, name, track]);
+
+  const goBack = useCallback(() => {
+    if (path.length < 2) return;
+    const nc = clicks + 1; setClicks(nc); setCurrentTitle(path[path.length - 2]); setPath((p) => p.slice(0, -1)); setHint(null);
+    if (LIVE) track({ clicks: nc });
+  }, [path, clicks, track]);
+
+  const giveHint = useCallback(() => {
+    const sp = shortestPath(currentTitle, challenge.target);
+    if (sp && sp.length > 1) setHint(sp[1]);
+  }, [currentTitle, challenge]);
+
+  const elapsed = startTime ? now - startTime : 0;
+  const card = { background: "#fff", border: "1px solid #e7e3da", borderRadius: 16 };
+  const sorted = [...players].sort((a, b) => (b.done - a.done) || (a.clicks - b.clicks) || (a.time - b.time));
+
+  return (
+    <div style={{ fontFamily: "ui-sans-serif, system-ui, sans-serif", background: "#f4f2ec", minHeight: "100vh", color: "#2c2c2a" }}>
+      <div style={{ maxWidth: 760, margin: "0 auto", padding: "20px 16px 40px" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ width: 38, height: 38, borderRadius: 10, background: "#534ab7", display: "flex", alignItems: "center", justifyContent: "center" }}><Trophy size={20} color="#fff" /></div>
+            <div>
+              <div style={{ fontWeight: 500, fontSize: 18, lineHeight: 1 }}>Wiki-Wars</div>
+              <div style={{ fontSize: 12, color: "#7a7870" }}>{LIVE ? "Multiplayer" : "Demo mode (keys not set)"}</div>
+            </div>
+          </div>
+          {view !== "home" && code && (
+            <div style={{ textAlign: "right", fontSize: 12, color: "#7a7870" }}>
+              <div style={{ fontWeight: 500, color: "#534ab7" }}>Room</div>
+              <div style={{ fontFamily: "monospace", fontSize: 15, letterSpacing: 1 }}>{code}</div>
+            </div>
+          )}
+        </div>
+
+        {view === "home" && (
+          <div style={{ ...card, padding: 24 }}>
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 13, color: "#7a7870", display: "block", marginBottom: 6 }}>Your name</label>
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Mindy" style={input} />
+            </div>
+            <button onClick={hostRoom} style={{ ...btnPrimary, marginBottom: 20 }}><Users size={16} /> Host a game</button>
+            <div style={{ borderTop: "1px solid #e7e3da", paddingTop: 18 }}>
+              <label style={{ fontSize: 13, color: "#7a7870", display: "block", marginBottom: 6 }}>Join with a room code</label>
+              <div style={{ display: "flex", gap: 8 }}>
+                <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ABCDE" style={{ ...input, fontFamily: "monospace", letterSpacing: 2, flex: 1 }} />
+                <button onClick={joinRoom} style={btnGhost}><LogIn size={15} /> Join</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {view === "lobby" && (
+          <div style={{ ...card, padding: 24 }}>
+            <div style={{ textAlign: "center", marginBottom: 18 }}>
+              <div style={{ fontSize: 13, color: "#7a7870", marginBottom: 6 }}>Share this room code</div>
+              <div style={{ fontSize: 34, fontWeight: 500, fontFamily: "monospace", letterSpacing: 6, color: "#534ab7" }}>{code}</div>
+              <button onClick={() => navigator.clipboard?.writeText(`${window.location.origin}${window.location.pathname}?room=${code}`)} style={{ ...btnGhost, marginTop: 10 }}><Copy size={14} /> Copy invite link</button>
+            </div>
+            <div style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, color: "#7a7870", marginBottom: 10 }}>Players ({players.length})</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 20 }}>
+              {players.map((p) => (
+                <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", background: "#f4f2ec", borderRadius: 10 }}>
+                  <div style={{ width: 28, height: 28, borderRadius: "50%", background: "#eeedfe", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 500, color: "#3c3489" }}>{(p.name || "?")[0].toUpperCase()}</div>
+                  <span style={{ fontSize: 14, fontWeight: 500 }}>{p.name || "Player"}</span>
+                  {p.id === meId.current && <span style={{ fontSize: 11, color: "#7a7870" }}>(you)</span>}
+                </div>
+              ))}
+            </div>
+            {isHost ? <button onClick={startRace} style={{ ...btnPrimary, width: "100%", justifyContent: "center" }}><Play size={16} /> Start race for everyone</button>
+              : <div style={{ textAlign: "center", fontSize: 13, color: "#7a7870" }}>Waiting for the host to start…</div>}
+          </div>
+        )}
+
+        {view === "play" && currentTitle && challenge && (
+          <div>
+            <div style={{ ...card, padding: "12px 16px", marginBottom: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}><Target size={16} color="#0f6e56" /><span style={{ color: "#7a7870" }}>Find:</span><span style={{ fontWeight: 500, color: "#0f6e56" }}>{challenge.target}</span></div>
+                <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 14, fontWeight: 500 }}><Clock size={15} color="#7a7870" /> {fmtTime(elapsed)}</span>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 14, fontWeight: 500 }}><MousePointerClick size={15} color="#7a7870" /> {clicks}</span>
+                </div>
+              </div>
+              <div style={{ marginTop: 10, fontSize: 12, color: "#7a7870", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
+                {path.map((p, i) => (<span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>{i > 0 && <span style={{ color: "#c9c6bd" }}>→</span>}<span style={{ color: i === path.length - 1 ? "#534ab7" : "#7a7870", fontWeight: i === path.length - 1 ? 500 : 400 }}>{p}</span></span>))}
+              </div>
+            </div>
+            {LIVE && players.length > 1 && (
+              <div style={{ ...card, padding: "10px 14px", marginBottom: 12 }}>
+                <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 0.5, color: "#7a7870", marginBottom: 6 }}>Live standings</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>{sorted.map((p) => (<span key={p.id} style={{ fontSize: 12.5, color: p.done ? "#0f6e56" : "#5f5e5a" }}>{p.name}: {p.clicks} {p.done ? "✓" : ""}</span>))}</div>
+              </div>
+            )}
+            <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+              <button onClick={goBack} disabled={path.length < 2} style={{ ...btnGhost, opacity: path.length < 2 ? 0.4 : 1 }}><ArrowLeft size={15} /> Back (+1)</button>
+              <button onClick={giveHint} style={btnGhost}><Lightbulb size={15} /> Hint</button>
+            </div>
+            {hint && <div style={{ background: "#faeeda", color: "#854f0b", padding: "10px 14px", borderRadius: 10, fontSize: 13, marginBottom: 12 }}>Head toward <span style={{ fontWeight: 500 }}>{hint}</span> next.</div>}
+            <div ref={scrollRef} style={{ ...card, padding: "20px 24px", maxHeight: 500, overflowY: "auto" }}>
+              <h1 style={{ fontSize: 24, fontWeight: 500, margin: "0 0 14px", borderBottom: "1px solid #e7e3da", paddingBottom: 8 }}>{currentTitle}</h1>
+              <p className="ww-article">{renderArticle(currentTitle, visit)}</p>
+            </div>
+          </div>
+        )}
+
+        {view === "results" && myResult && challenge && (
+          <div style={{ ...card, padding: 28, textAlign: "center" }}>
+            <div style={{ width: 56, height: 56, borderRadius: 16, background: "#e1f5ee", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 14px" }}><Trophy size={28} color="#0f6e56" /></div>
+            <div style={{ fontSize: 22, fontWeight: 500, marginBottom: 4 }}>You reached {challenge.target}!</div>
+            <div style={{ fontSize: 13, color: "#7a7870", marginBottom: 20 }}>{challenge.start} → {challenge.target} · par was {challenge.par}</div>
+            <div style={{ display: "flex", gap: 12, justifyContent: "center", marginBottom: 24 }}>
+              <div style={{ background: "#f4f2ec", borderRadius: 12, padding: "14px 22px" }}><div style={{ fontSize: 12, color: "#7a7870", marginBottom: 4 }}>Clicks</div><div style={{ fontSize: 26, fontWeight: 500, color: "#534ab7" }}>{myResult.clicks}</div></div>
+              <div style={{ background: "#f4f2ec", borderRadius: 12, padding: "14px 22px" }}><div style={{ fontSize: 12, color: "#7a7870", marginBottom: 4 }}>Time</div><div style={{ fontSize: 26, fontWeight: 500, color: "#534ab7" }}>{fmtTime(myResult.time)}</div></div>
+            </div>
+            <div style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, color: "#7a7870", marginBottom: 10 }}>{LIVE ? "Leaderboard" : "Your result"}</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 22, textAlign: "left" }}>
+              {sorted.map((p, i) => (
+                <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", background: i === 0 ? "#e1f5ee" : "#f4f2ec", borderRadius: 10 }}>
+                  {i === 0 ? <Crown size={16} color="#854f0b" /> : <span style={{ width: 16, textAlign: "center", color: "#7a7870", fontSize: 13 }}>{i + 1}</span>}
+                  <span style={{ fontSize: 14, fontWeight: 500, flex: 1 }}>{p.name}{p.id === meId.current ? " (you)" : ""}</span>
+                  <span style={{ fontSize: 13, color: "#5f5e5a" }}>{p.done ? `${p.clicks} clicks · ${fmtTime(p.time)}` : "racing…"}</span>
+                </div>
+              ))}
+            </div>
+            <div style={{ fontSize: 12, color: "#7a7870", marginBottom: 6 }}>Your path</div>
+            <div style={{ fontSize: 13, lineHeight: 1.8, color: "#5f5e5a", marginBottom: 22 }}>{path.join("  →  ")}</div>
+            <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
+              {isHost && <button onClick={startRace} style={btnPrimary}><RotateCw size={15} /> New race</button>}
+              <button onClick={() => { setView("home"); setCode(""); setPlayers([]); }} style={btnGhost}>Leave</button>
+            </div>
+          </div>
+        )}
+      </div>
+      <style>{`
+        .ww-article { font-size: 16px; line-height: 1.8; color: #2c2c2a; margin: 0; }
+        .ww-link { color: #185fa5; cursor: pointer; border-bottom: 1px solid rgba(24,95,165,0.3); }
+        .ww-link:hover { background: #e6f1fb; border-bottom-color: #185fa5; }
+        input:focus { outline: 2px solid #534ab7; outline-offset: 1px; }
+      `}</style>
+    </div>
+  );
+}
+
+const input = { width: "100%", padding: "9px 12px", fontSize: 15, borderRadius: 10, border: "1px solid #d3d1c7", fontFamily: "inherit", boxSizing: "border-box", background: "#fff" };
+const btnBase = { display: "inline-flex", alignItems: "center", gap: 7, fontSize: 14, fontWeight: 500, padding: "10px 18px", borderRadius: 10, cursor: "pointer", border: "1px solid transparent", fontFamily: "inherit" };
+const btnPrimary = { ...btnBase, background: "#534ab7", color: "#fff" };
+const btnGhost = { ...btnBase, background: "#fff", color: "#444441", border: "1px solid #d3d1c7" };
